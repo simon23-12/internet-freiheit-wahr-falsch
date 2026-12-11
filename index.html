@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Freiheit im Netz">
+<meta name="theme-color" content="#f4efe6">
+<title>Freiheit im Internet – Wahr oder falsch?</title>
+<style>
+  :root {
+    --bg: #f4efe6;
+    --paper: #fffdf8;
+    --ink: #1f2a37;
+    --muted: #5b6676;
+    --line: #d9d0c1;
+    --accent: #2f5d8a;
+    --true: #2e7d4f;
+    --true-bg: #e7f3ec;
+    --false: #b23a3a;
+    --false-bg: #f8e9e7;
+    --sel: #f0b429;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    font-size: 17px;
+    line-height: 1.4;
+    padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-bottom: 14px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 30px; margin: 0; letter-spacing: -0.01em; }
+  .kicker { color: var(--muted); font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .hint { color: var(--muted); margin: 0 0 16px; max-width: 70ch; }
+
+  .pool {
+    background: var(--paper);
+    border: 2px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 12px;
+    min-height: 92px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+    transition: border-color .15s, background .15s;
+  }
+  .pool-empty { grid-column: 1 / -1; color: var(--muted); text-align: center; align-self: center; font-style: italic; }
+
+  table.sort { width: 100%; border-collapse: separate; border-spacing: 12px 0; margin: 0 -12px; table-layout: fixed; }
+  table.sort th {
+    font-size: 20px; padding: 12px; border-radius: var(--radius) var(--radius) 0 0; text-align: left;
+  }
+  th.t { background: var(--true); color: #fff; }
+  th.f { background: var(--false); color: #fff; }
+  table.sort td {
+    vertical-align: top; padding: 12px; border-radius: 0 0 var(--radius) var(--radius);
+    min-height: 260px; height: 260px;
+  }
+  td.t { background: var(--true-bg); }
+  td.f { background: var(--false-bg); }
+  .zone-inner { display: flex; flex-direction: column; gap: 10px; min-height: 236px; }
+  .count { font-weight: 400; opacity: .85; font-size: 16px; }
+
+  .drop-target { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .armed .zone, .armed.pool { cursor: pointer; }
+  .armed td.zone { box-shadow: inset 0 0 0 3px var(--sel); }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    min-height: 56px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06);
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .12s, box-shadow .12s, border-color .12s, opacity .12s;
+    position: relative;
+  }
+  .card.selected { border-color: var(--sel); box-shadow: 0 0 0 3px var(--sel); transform: scale(1.01); }
+  .card.dragging-src { opacity: .35; }
+  .ghost {
+    position: fixed; z-index: 1000; pointer-events: none; margin: 0;
+    box-shadow: 0 12px 30px rgba(0,0,0,.25); transform: rotate(-1.5deg) scale(1.03);
+  }
+  .card.right { border-color: var(--true); box-shadow: 0 0 0 2px var(--true); }
+  .card.wrong { border-color: var(--false); box-shadow: 0 0 0 2px var(--false); }
+  .card .mark { position: absolute; top: -10px; right: -8px; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 16px; }
+  .card.right .mark { background: var(--true); }
+  .card.wrong .mark { background: var(--false); }
+  .locked .card { cursor: default; }
+
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
+  button {
+    font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 14px 26px; min-height: 52px;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .primary { background: var(--accent); color: #fff; }
+  .primary:disabled { background: #b7c2cf; color: #eef2f6; cursor: not-allowed; }
+  .ghost-btn { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+  .status { color: var(--muted); }
+
+  .result { margin-top: 26px; display: none; }
+  .result.show { display: block; }
+  .score {
+    background: var(--paper); border-radius: var(--radius); padding: 18px 20px; border: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline;
+  }
+  .score strong { font-family: Georgia, serif; font-size: 34px; }
+  h2 { font-family: Georgia, serif; font-weight: 600; font-size: 24px; margin: 28px 0 6px; }
+  .expl { display: grid; gap: 12px; margin-top: 12px; }
+  .ex {
+    background: var(--paper); border: 1px solid var(--line); border-left: 6px solid var(--false);
+    border-radius: 10px; padding: 14px 18px;
+  }
+  .ex .stmt { font-weight: 600; margin-bottom: 6px; }
+  .ex .tag { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 9px; border-radius: 99px; margin-left: 6px; vertical-align: 2px; }
+  .tag.ok { background: var(--true-bg); color: var(--true); }
+  .tag.no { background: var(--false-bg); color: var(--false); }
+  .ex p { margin: 0; color: #2d3a4a; }
+  .reflect { margin-top: 26px; background: #eef3f8; border-radius: var(--radius); padding: 16px 20px; }
+  .reflect h3 { margin: 0 0 6px; font-size: 18px; }
+  .reflect ul { margin: 0; padding-left: 20px; }
+  .reflect li { margin: 4px 0; }
+
+  /* iPad quer / breite Bildschirme: Pool links, Tabelle rechts */
+  @media (min-width: 900px) {
+    .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 18px; align-items: start; }
+    .pool {
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      margin: 0; position: sticky; top: 10px;
+      max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px);
+      overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      align-content: start;
+    }
+    .right-col { position: sticky; top: 10px; }
+    table.sort td { height: auto; }
+    .zone-inner { min-height: calc(100dvh - 300px); }
+    .card { font-size: 16px; touch-action: pan-y; }
+    .bar { margin-top: 12px; }
+  }
+
+  @media (max-width: 700px) {
+    table.sort, table.sort tbody, table.sort tr { display: block; }
+    table.sort thead { display: none; }
+    table.sort { margin: 0; }
+    table.sort td { display: block; height: auto; border-radius: var(--radius); margin-bottom: 12px; }
+    td.zone::before { content: attr(data-label); display: block; font-weight: 700; margin-bottom: 8px; }
+    .zone-inner { min-height: 120px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Freiheit im Internet – wahr oder falsch?</h1>
+    <span class="kicker">EF Philosophie</span>
+  </header>
+  <p class="hint">Ziehe jede Aussage in die passende Spalte – oder tippe erst auf eine Aussage und dann auf die Spalte. Erst wenn alle Aussagen verteilt sind, kannst du auswerten.</p>
+
+  <div class="board">
+  <div id="pool" class="pool zone" data-zone="pool" aria-label="Noch nicht zugeordnete Aussagen"></div>
+
+  <div class="right-col">
+  <table class="sort" id="table">
+    <thead>
+      <tr><th class="t">Wahr <span class="count" id="cnt-true"></span></th><th class="f">Falsch <span class="count" id="cnt-false"></span></th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="t zone" data-zone="true" data-label="Wahr"><div class="zone-inner"></div></td>
+        <td class="f zone" data-zone="false" data-label="Falsch"><div class="zone-inner"></div></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="bar">
+    <button class="primary" id="check" disabled>Auswerten</button>
+    <button class="ghost-btn" id="reset">Neu mischen</button>
+    <span class="status" id="status"></span>
+  </div>
+  </div>
+  </div>
+
+  <section class="result" id="result" aria-live="polite">
+    <div class="score" id="score"></div>
+    <h2>Warum diese Aussagen falsch sind</h2>
+    <div class="expl" id="expl"></div>
+    <div class="reflect">
+      <h3>Zum Weiterdenken</h3>
+      <ul>
+        <li>Ist das Internet eher ein Raum der Freiheit oder der Kontrolle – und für wen?</li>
+        <li>Wo endet die Meinungsfreiheit des einen, wo beginnt der Schutz des anderen (Mill: Schadensprinzip)?</li>
+        <li>Bin ich frei, wenn Algorithmen auswählen, was ich sehe – auch wenn mich niemand zwingt?</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+const STATEMENTS = [
+  { id: 1, text: "In der EU ist die Netzneutralität gesetzlich festgeschrieben: Anbieter dürfen Datenverkehr grundsätzlich nicht nach Inhalt oder Absender bevorzugen oder bremsen.", truth: true },
+  { id: 2, text: "Der Digital Services Act (DSA) verpflichtet sehr große Plattformen in der EU, Risiken wie Desinformation zu prüfen und zu verringern.", truth: true },
+  { id: 3, text: "In China sind Dienste wie Google, YouTube und WhatsApp durch die sogenannte „Great Firewall“ gesperrt.", truth: true },
+  { id: 4, text: "Nach dem „Recht auf Vergessenwerden“ können Menschen in der EU unter bestimmten Bedingungen verlangen, dass Suchmaschinen Treffer über sie entfernen.", truth: true },
+  { id: 5, text: "Mit VPN-Diensten oder dem Tor-Netzwerk lassen sich Internetsperren oft umgehen.", truth: true },
+  { id: 6, text: "Manche Regierungen schalten bei Protesten oder Wahlen das Internet in ganzen Regionen ab.", truth: true },
+  { id: 7, text: "Empfehlungsalgorithmen sozialer Netzwerke beeinflussen, welche Informationen Nutzer überhaupt zu sehen bekommen.", truth: true },
+  { id: 8, text: "Uneingeschränkte Meinungsäußerung im Netz kann mit den Rechten anderer kollidieren, etwa bei Beleidigung oder Volksverhetzung.", truth: true },
+
+  { id: 9, text: "Das Internet ist ein rechtsfreier Raum – Gesetze gelten dort nicht.", truth: false,
+    why: "Gesetze gelten online genauso wie offline. Beleidigung, Bedrohung, Urheberrechtsverletzungen oder Betrug sind auch im Netz strafbar. Schwierig ist oft nur die Durchsetzung, weil Täter anonym oder im Ausland sitzen – rechtsfrei ist der Raum deshalb nicht." },
+  { id: 10, text: "Im Inkognito-Modus des Browsers surft man vollständig anonym.", truth: false,
+    why: "Der Inkognito-Modus speichert lediglich Verlauf und Cookies nicht auf dem eigenen Gerät. Internetanbieter, Schul- oder Firmennetzwerke und die besuchten Webseiten können weiterhin sehen, wer (welche IP-Adresse) was aufruft." },
+  { id: 11, text: "Meinungsfreiheit bedeutet, dass Plattformen jeden Beitrag veröffentlichen müssen.", truth: false,
+    why: "Das Grundrecht auf Meinungsfreiheit (Art. 5 GG) schützt vor allem vor staatlicher Zensur. Private Plattformen dürfen Hausregeln aufstellen und Beiträge löschen – und müssen rechtswidrige Inhalte nach dem DSA sogar entfernen. Zudem findet die Meinungsfreiheit ihre Grenzen in den allgemeinen Gesetzen und den Rechten anderer." },
+  { id: 12, text: "Das Internet wird von einer einzigen Organisation zentral gesteuert und kontrolliert.", truth: false,
+    why: "Das Internet ist dezentral: ein Netz aus Zehntausenden unabhängigen Netzwerken. Organisationen wie die ICANN verwalten zwar technische Dinge wie Domainnamen, bestimmen aber nicht, welche Inhalte erlaubt sind. Kontrolle üben vor allem Staaten und große Konzerne aus – jeweils nur in Teilbereichen." },
+  { id: 13, text: "Kostenlose Apps und soziale Netzwerke sammeln kaum Daten, weil sie ja nichts verkaufen.", truth: false,
+    why: "Gerade kostenlose Dienste finanzieren sich meist über Werbung. Dafür sammeln sie umfangreiche Daten über Verhalten, Interessen und Kontakte, um personalisierte Werbung zu verkaufen. Faustregel: Wenn du nicht für das Produkt bezahlst, bist du oft selbst (bzw. deine Aufmerksamkeit) das Produkt." },
+  { id: 14, text: "Was man im Internet gelöscht hat, ist garantiert für immer verschwunden.", truth: false,
+    why: "Inhalte können vorher kopiert, per Screenshot gesichert, weitergeleitet oder archiviert worden sein (z. B. von Archivdiensten oder auf Servern). „Das Netz vergisst nicht“ – deshalb gibt es überhaupt erst Regelungen wie das Recht auf Vergessenwerden." },
+  { id: 15, text: "Heute haben nahezu alle Menschen auf der Welt Zugang zum Internet.", truth: false,
+    why: "Laut Internationaler Fernmeldeunion (ITU) ist immer noch rund ein Viertel der Weltbevölkerung offline – über zwei Milliarden Menschen, vor allem in ärmeren Ländern und ländlichen Regionen. Die „digitale Kluft“ ist selbst eine Frage von Freiheit und Gerechtigkeit." },
+  { id: 16, text: "Anonymität im Internet nützt ausschließlich Kriminellen.", truth: false,
+    why: "Anonymität schützt auch Whistleblower, Journalistinnen und Journalisten, Oppositionelle in autoritären Staaten oder Menschen, die sich zu sensiblen Themen (Krankheit, Sexualität) informieren wollen. Sie ist damit oft eine Voraussetzung dafür, Freiheitsrechte überhaupt nutzen zu können – auch wenn sie missbraucht werden kann." }
+];
+
+const pool = document.getElementById("pool");
+const zones = {
+  pool: pool,
+  true: document.querySelector('td[data-zone="true"] .zone-inner'),
+  false: document.querySelector('td[data-zone="false"] .zone-inner')
+};
+const checkBtn = document.getElementById("check");
+const statusEl = document.getElementById("status");
+const resultEl = document.getElementById("result");
+let selected = null;
+let locked = false;
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function build() {
+  locked = false;
+  selected = null;
+  document.body.classList.remove("locked", "armed");
+  resultEl.classList.remove("show");
+  Object.values(zones).forEach(z => z.innerHTML = "");
+  shuffle([...STATEMENTS]).forEach(s => {
+    const c = document.createElement("div");
+    c.className = "card";
+    c.dataset.id = s.id;
+    c.textContent = s.text;
+    pool.appendChild(c);
+  });
+  update();
+}
+
+function update() {
+  const left = pool.querySelectorAll(".card").length;
+  let empty = pool.querySelector(".pool-empty");
+  if (left === 0 && !empty) {
+    empty = document.createElement("div");
+    empty.className = "pool-empty";
+    empty.textContent = "Alle Aussagen sind verteilt.";
+    pool.appendChild(empty);
+  } else if (left > 0 && empty) empty.remove();
+  document.getElementById("cnt-true").textContent = `(${zones.true.children.length})`;
+  document.getElementById("cnt-false").textContent = `(${zones.false.children.length})`;
+  checkBtn.disabled = left > 0 || locked;
+  statusEl.textContent = locked ? "" : left > 0 ? `Noch ${left} von ${STATEMENTS.length} Aussagen zuzuordnen.` : "Fertig verteilt – du kannst jetzt auswerten.";
+}
+
+function moveTo(card, zoneKey) {
+  const target = zones[zoneKey];
+  if (!target) return;
+  target.appendChild(card);
+  const empty = pool.querySelector(".pool-empty");
+  if (empty && zoneKey === "pool") empty.remove();
+  update();
+}
+
+function select(card) {
+  if (selected) selected.classList.remove("selected");
+  selected = (selected === card) ? null : card;
+  if (selected) selected.classList.add("selected");
+  document.body.classList.toggle("armed", !!selected);
+}
+
+function zoneKeyAt(x, y) {
+  const el = document.elementFromPoint(x, y);
+  const z = el && el.closest(".zone");
+  return z ? z.dataset.zone : null;
+}
+
+// --- Drag (Pointer Events: Finger, Stift, Maus) ---
+let drag = null;
+
+document.addEventListener("pointerdown", e => {
+  if (locked) return;
+  const card = e.target.closest(".card");
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  drag = { card, startX: e.clientX, startY: e.clientY, offX: e.clientX - r.left, offY: e.clientY - r.top, w: r.width, ghost: null, over: null, pid: e.pointerId };
+  card.setPointerCapture?.(e.pointerId);
+});
+
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+  if (!drag.ghost && Math.hypot(dx, dy) > 8) {
+    const g = drag.card.cloneNode(true);
+    g.classList.remove("selected");
+    g.classList.add("ghost");
+    g.style.width = drag.w + "px";
+    document.body.appendChild(g);
+    drag.ghost = g;
+    drag.card.classList.add("dragging-src");
+    if (selected) select(selected);
+  }
+  if (drag.ghost) {
+    e.preventDefault();
+    drag.ghost.style.left = (e.clientX - drag.offX) + "px";
+    drag.ghost.style.top = (e.clientY - drag.offY) + "px";
+    const key = zoneKeyAt(e.clientX, e.clientY);
+    const zEl = key ? document.querySelector(`.zone[data-zone="${key}"]`) : null;
+    if (drag.over !== zEl) {
+      drag.over?.classList.remove("drop-target");
+      zEl?.classList.add("drop-target");
+      drag.over = zEl;
+    }
+    autoscroll(e.clientY);
+  }
+}, { passive: false });
+
+function endDrag(e, cancelled) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  d.over?.classList.remove("drop-target");
+  if (d.ghost) {
+    d.ghost.remove();
+    d.card.classList.remove("dragging-src");
+    if (!cancelled) {
+      const key = zoneKeyAt(e.clientX, e.clientY);
+      if (key) moveTo(d.card, key);
+    }
+  } else if (!cancelled) {
+    select(d.card);
+    clickConsumed = true;
+  }
+}
+let clickConsumed = false;
+document.addEventListener("pointerup", e => endDrag(e, false));
+document.addEventListener("pointercancel", e => endDrag(e, true));
+
+function autoscroll(y) {
+  const m = 70, h = window.innerHeight;
+  if (y < m) window.scrollBy(0, -12);
+  else if (y > h - m) window.scrollBy(0, 12);
+}
+
+// --- Tippen: Karte wählen, dann Spalte antippen ---
+document.addEventListener("click", e => {
+  if (clickConsumed) { clickConsumed = false; return; }
+  if (locked || !selected) return;
+  const z = e.target.closest(".zone");
+  if (z) {
+    const c = selected;
+    select(c);
+    moveTo(c, z.dataset.zone);
+  }
+});
+
+checkBtn.addEventListener("click", () => {
+  if (checkBtn.disabled) return;
+  locked = true;
+  if (selected) select(selected);
+  document.body.classList.add("locked");
+  let right = 0;
+  const placed = {};
+  ["true", "false"].forEach(k => {
+    zones[k].querySelectorAll(".card").forEach(c => {
+      const s = STATEMENTS.find(x => x.id == c.dataset.id);
+      const ok = String(s.truth) === k;
+      placed[s.id] = k;
+      if (ok) right++;
+      c.classList.add(ok ? "right" : "wrong");
+      const m = document.createElement("span");
+      m.className = "mark";
+      m.textContent = ok ? "✓" : "✗";
+      c.appendChild(m);
+    });
+  });
+  const total = STATEMENTS.length;
+  const pct = Math.round(right / total * 100);
+  const msg = pct === 100 ? "Hervorragend – alles richtig!" : pct >= 75 ? "Gut gemacht!" : pct >= 50 ? "Solide – schau dir die Erklärungen an." : "Lies dir die Erklärungen genau durch.";
+  document.getElementById("score").innerHTML =
+    `<strong>${right} / ${total}</strong><span>richtig zugeordnet (${pct} %) – ${msg}</span>` +
+    `<span class="status">Grün umrandet = richtig, rot umrandet = falsch zugeordnet.</span>`;
+
+  const ex = document.getElementById("expl");
+  ex.innerHTML = "";
+  STATEMENTS.filter(s => !s.truth).forEach(s => {
+    const ok = placed[s.id] === "false";
+    const d = document.createElement("div");
+    d.className = "ex";
+    d.innerHTML = `<div class="stmt"></div><p></p>`;
+    d.querySelector(".stmt").textContent = "„" + s.text + "“";
+    const tag = document.createElement("span");
+    tag.className = "tag " + (ok ? "ok" : "no");
+    tag.textContent = ok ? "von dir richtig erkannt" : "von dir als wahr eingeordnet";
+    d.querySelector(".stmt").appendChild(tag);
+    d.querySelector("p").textContent = s.why;
+    ex.appendChild(d);
+  });
+  resultEl.classList.add("show");
+  update();
+  setTimeout(() => resultEl.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+});
+
+document.getElementById("reset").addEventListener("click", () => { build(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+
+build();
+</script>
+</body>
+</html>
